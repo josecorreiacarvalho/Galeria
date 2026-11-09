@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Galeria",
+    "slug": "Galeria",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/galeria-icon.png",
+    "scheme": "galeria",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "icon": "./assets/expo.icon"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#343B46",
+        "foregroundImage": "./assets/images/galeria-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.jcorreiacarvalho.galeria"
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#343B46",
+          "image": "./assets/images/galeria-icon.png",
+          "imageWidth": 100
+        }
+      ],
+      "expo-font",
+      "expo-video",
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Permita que a Galeria mostre suas fotos e vídeos.",
+          "savePhotosPermission": "Permita que a Galeria organize sua biblioteca.",
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
