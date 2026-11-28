@@ -85,6 +85,16 @@ export async function getPage(
 export async function getAlbums(): Promise<AlbumItem[]> {
   const lib = await mediaLibrary();
   const rows = await lib.Album.getAlbumsMetadata();
+  console.log(
+  "ALBUNS INSHOT",
+  JSON.stringify(
+    rows.filter((row) =>
+      row.title.trim().toLowerCase() === "inshot"
+    ),
+    null,
+    2
+  )
+);
   // SDK 58 on Android can return the bucket once for each asset in it.
   // Folder IDs, not titles, identify albums: two distinct folders can share a name.
   const unique = new Map<string, AlbumItem>();
