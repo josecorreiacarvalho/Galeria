@@ -1,0 +1,6 @@
+[
+    {
+        "merged": "expo.modules.galleryactions.gallery-actions-release-19:/drawable-v21/notification_action_background.xml",
+        "source": "expo.modules.galleryactions.gallery-actions-core-1.13.0-14:/drawable-v21/notification_action_background.xml"
+    }
+]

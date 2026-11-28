@@ -94,23 +94,23 @@ function AlbumCard({
             lib.MediaType.IMAGE,
             lib.MediaType.VIDEO,
           ])
-          .orderBy({ key: lib.AssetField.CREATION_TIME, ascending: false })
+          .orderBy({ key: lib.AssetField.MODIFICATION_TIME, ascending: false })
           .limit(1)
           .exeForMetadata();
         const result = first
           ? {
-              ...first,
-              uri:
-                Platform.OS === "android"
-                  ? first.id
-                  : await new lib.Asset(first.id).getUri(),
-            }
+            ...first,
+            uri:
+              Platform.OS === "android"
+                ? first.id
+                : await new lib.Asset(first.id).getUri(),
+          }
           : null;
         covers.set(key, result);
         if (covers.size > 100) covers.delete(covers.keys().next().value!);
         if (active) setCover(result);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };

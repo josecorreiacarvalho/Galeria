@@ -1,0 +1,9 @@
+expo.modules.galleryactions.gallery-actions-pngs-0 D:\Projetos\Galeria\modules\gallery-actions\android\build\generated\res\pngs\release
+expo.modules.galleryactions.gallery-actions-updated_navigation_xml-1 D:\Projetos\Galeria\modules\gallery-actions\android\build\generated\updated_navigation_xml\release
+expo.modules.galleryactions.gallery-actions-mergeReleaseResources-2 D:\Projetos\Galeria\modules\gallery-actions\android\build\intermediates\incremental\release\mergeReleaseResources\merged.dir
+expo.modules.galleryactions.gallery-actions-mergeReleaseResources-3 D:\Projetos\Galeria\modules\gallery-actions\android\build\intermediates\incremental\release\mergeReleaseResources\stripped.dir
+expo.modules.galleryactions.gallery-actions-release-4 D:\Projetos\Galeria\modules\gallery-actions\android\build\intermediates\merged_res\release\mergeReleaseResources
+expo.modules.galleryactions.gallery-actions-release-5 D:\Projetos\Galeria\modules\gallery-actions\android\build\intermediates\packaged_res\release\packageReleaseResources
+expo.modules.galleryactions.gallery-actions-main-6 D:\Projetos\Galeria\modules\gallery-actions\android\src\main\res
+expo.modules.galleryactions.gallery-actions-release-7 D:\Projetos\Galeria\modules\gallery-actions\android\src\release\res
+gradleHome-0 C:\Users\correiacarvalho\.gradle

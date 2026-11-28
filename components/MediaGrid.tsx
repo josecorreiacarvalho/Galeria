@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Alert,
   useWindowDimensions,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -28,6 +29,8 @@ import { Action, common, Dialog, PermissionGate } from "./Common";
 import { MediaThumb } from "./MediaThumb";
 import { Viewer } from "./Viewer";
 import { SelectionActions } from "./SelectionActions";
+import GalleryActions from "../modules/gallery-actions";
+
 const cache = new Map<
   string,
   MediaPage & { revision: number; request: number }
@@ -44,9 +47,8 @@ export function MediaGrid({
   const { width } = useWindowDimensions();
   const columns = width >= 650 ? 5 : 3;
   const cell = (width - 32 - (columns - 1) * 6) / columns;
-  const [filter, setFilter] = useState<Filter>(
-    title.toLowerCase().includes("whatsapp video") ? "videos" : "photos"
-  );
+  const [homeFilter, setFilter] = useState<Filter>("photos");
+  const filter: Filter = albumId ? "all" : homeFilter;
   const [items, setItems] = useState<MediaItem[]>([]);
   const [busy, setBusy] = useState(false),
     [paging, setPaging] = useState(false);
@@ -187,10 +189,19 @@ export function MediaGrid({
   }
   function pressItem(item: MediaItem) {
     if (actionBusy) return;
+
+    if (GalleryActions?.modoSelecao?.()) {
+      void GalleryActions.selecionarMidia(item.id).catch(() => {
+        Alert.alert("Galeria", "Não foi possível selecionar o arquivo.");
+      });
+      return;
+    }
+
     if (!selectionMode) {
       setSelectedId(item.id);
       return;
     }
+
     setSelection((current) => {
       const next = new Map(current);
       if (next.has(item.id)) next.delete(item.id);
@@ -224,20 +235,37 @@ export function MediaGrid({
             </Pressable>
           )}
           <Text style={common.eyebrow}>GALERIA</Text>
-          <View style={styles.heading}>
+          <View
+            style={[
+              styles.heading,
+              albumId && { flexDirection: "column", alignItems: "stretch" },
+            ]}
+          >
             <Text
               style={[
                 common.title,
-                { flex: 1, fontSize: selectionMode ? 22 : 28 },
+                {
+                  flexShrink: 1,
+                  fontSize: selectionMode ? 22 : 28,
+                  ...(albumId ? { width: "100%" as const } : { flex: 1 }),
+                },
               ]}
-              numberOfLines={1}
+              numberOfLines={albumId ? undefined : 1}
             >
               {selectionMode
                 ? `${selection.size} selecionado${selection.size === 1 ? "" : "s"}`
                 : title}
             </Text>
             {access?.granted && !selectionMode && (
-              <>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "flex-end",
+                  gap: 8,
+                  width: albumId ? "100%" : undefined,
+                  marginTop: albumId ? 8 : 0,
+                }}
+              >
                 <Pressable
                   style={styles.refresh}
                   onPress={() => {
@@ -254,7 +282,7 @@ export function MediaGrid({
                   />
                 </Pressable>
                 <Pressable
-                  style={[styles.refresh, { marginLeft: 8 }]}
+                  style={styles.refresh}
                   onPress={() => setMenuOpen(true)}
                   disabled={busy || actionBusy}
                   accessibilityLabel="Opções da galeria"
@@ -265,7 +293,7 @@ export function MediaGrid({
                     size={24}
                   />
                 </Pressable>
-              </>
+              </View>
             )}
             {selectionMode && (
               <Pressable
@@ -298,41 +326,37 @@ export function MediaGrid({
                 </Text>
               </Pressable>
             )}
-            <View style={[styles.filters, !albumId && styles.homeFilters]}>
-              {(
-                title.toLowerCase().includes("whatsapp images")
-                  ? (["photos"] as const)
-                  : title.toLowerCase().includes("whatsapp video")
-                    ? (["videos"] as const)
-                    : (["photos", "videos"] as const)
-              ).map((value) => {
-                const active = filter === value;
-                return (
-                  <Pressable
-                    key={value}
-                    style={[
-                      styles.chip,
-                      !albumId && styles.homeChip,
-                      active && styles.chipActive,
-                    ]}
-                    disabled={actionBusy}
-                    onPress={() => setFilter(value)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text
+            {!albumId && (
+              <View style={[styles.filters, !albumId && styles.homeFilters]}>
+                {(["photos", "videos"] as const).map((value) => {
+                  const active = filter === value;
+                  return (
+                    <Pressable
+                      key={value}
                       style={[
-                        styles.chipText,
-                        !albumId && styles.homeChipText,
-                        active && styles.chipTextActive,
+                        styles.chip,
+                        !albumId && styles.homeChip,
+                        active && styles.chipActive,
                       ]}
+                      disabled={actionBusy}
+                      onPress={() => setFilter(value)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
                     >
-                      {value === "photos" ? "Fotos" : "Vídeos"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      <Text
+                        style={[
+                          styles.chipText,
+                          !albumId && styles.homeChipText,
+                          active && styles.chipTextActive,
+                        ]}
+                      >
+                        {value === "photos" ? "Fotos" : "Vídeos"}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
             {selectionMode && (
               <View style={styles.selectionOptions}>
                 <Text style={styles.selectionHint}>
@@ -381,9 +405,9 @@ export function MediaGrid({
                   selectionMode
                     ? undefined
                     : () => {
-                      cache.delete(key);
-                      setRefreshId((value) => value + 1);
-                    }
+                        cache.delete(key);
+                        setRefreshId((value) => value + 1);
+                      }
                 }
                 ListEmptyComponent={
                   <View style={common.empty}>
@@ -393,8 +417,9 @@ export function MediaGrid({
                       color={colors.accent}
                     />
                     <Text style={common.emptyText}>
-                      Nenhum item encontrado. Fotos e vídeos novos aparecem aqui
-                      quando registrados pelo celular.
+                      {albumId
+                        ? "Nenhuma foto ou vídeo nesta pasta."
+                        : "Nenhum item encontrado. Fotos e vídeos novos aparecem aqui quando registrados pelo celular."}
                     </Text>
                   </View>
                 }

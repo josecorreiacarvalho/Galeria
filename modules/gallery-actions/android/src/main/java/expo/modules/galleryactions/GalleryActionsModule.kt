@@ -53,6 +53,29 @@ class GalleryActionsModule : Module() {
   private lateinit var trashLauncher: AppContextActivityResultLauncher<TrashInput, Boolean>
   override fun definition() = ModuleDefinition {
     Name("GalleryActions")
+    Function("modoSelecao") {
+    appContext.currentActivity?.javaClass?.simpleName ==
+        "MediaPickerActivity"
+}
+    AsyncFunction("selecionarMidia") { address: String ->
+    val activity = appContext.currentActivity
+        ?: error("Galeria indisponível.")
+
+    val uri = Uri.parse(address)
+
+    require(uri.scheme == "content" && uri.authority == "media") {
+        "Arquivo inválido."
+    }
+
+    val resultado = Intent().apply {
+        data = uri
+        clipData = ClipData.newRawUri("Galeria", uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    activity.setResult(android.app.Activity.RESULT_OK, resultado)
+    activity.finish()
+}.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
     AsyncFunction("rename") { address: String, requestedName: String, promise: expo.modules.kotlin.Promise ->
       try {
         check(renamePromise == null) { "Já existe uma alteração em andamento." }

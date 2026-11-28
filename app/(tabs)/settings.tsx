@@ -90,7 +90,7 @@ export default function SettingsScreen() {
               <View>
                 <Text style={styles.label}>Galeria</Text>
                 <Text style={styles.description}>
-                  Versão {Constants.expoConfig?.version ?? "1.0.0"}
+                  Versão {Constants.expoConfig?.version ?? "1.7"}
                 </Text>
               </View>
             </View>

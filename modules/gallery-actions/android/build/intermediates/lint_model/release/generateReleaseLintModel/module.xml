@@ -1,0 +1,19 @@
+<lint-module
+    format="1"
+    dir="D:\Projetos\Galeria\modules\gallery-actions\android"
+    name=":gallery-actions"
+    type="LIBRARY"
+    maven="expo.modules.galleryactions:gallery-actions:1.0.0"
+    agpVersion="9.2.1"
+    buildFolder="build"
+    bootClassPath="D:\AndroidSDK\platforms\android-37.0\android.jar;D:\AndroidSDK\build-tools\36.0.0\core-lambda-stubs.jar"
+    javaSourceLevel="17"
+    compileTarget="android-37.0"
+    neverShrinking="true"
+    highlightGradualR8Api="false">
+  <lintOptions
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="release"/>
+</lint-module>

@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "expo.modules.galleryactions.gallery-actions-release-19:/layout/notification_template_part_chronometer.xml",
+        "source": "expo.modules.galleryactions.gallery-actions-core-1.13.0-14:/layout/notification_template_part_chronometer.xml"
+    },
+    {
+        "merged": "expo.modules.galleryactions.gallery-actions-release-19:/layout/ime_secondary_split_test_activity.xml",
+        "source": "expo.modules.galleryactions.gallery-actions-core-1.13.0-14:/layout/ime_secondary_split_test_activity.xml"
+    },
+    {
+        "merged": "expo.modules.galleryactions.gallery-actions-release-19:/layout/notification_template_part_time.xml",
+        "source": "expo.modules.galleryactions.gallery-actions-core-1.13.0-14:/layout/notification_template_part_time.xml"
+    },
+    {
+        "merged": "expo.modules.galleryactions.gallery-actions-release-19:/layout/custom_dialog.xml",
+        "source": "expo.modules.galleryactions.gallery-actions-core-1.13.0-14:/layout/custom_dialog.xml"
+    },
+    {
+        "merged": "expo.modules.galleryactions.gallery-actions-release-19:/layout/ime_base_split_test_activity.xml",
+        "source": "expo.modules.galleryactions.gallery-actions-core-1.13.0-14:/layout/ime_base_split_test_activity.xml"
+    }
+]

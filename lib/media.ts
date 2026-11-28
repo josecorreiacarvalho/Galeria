@@ -50,10 +50,26 @@ export async function getPage(
     .limit(PAGE_SIZE + 1);
   if (albumId) query.album(new lib.Album(albumId));
   const results = await query.exeForMetadata();
+
+  const videos = results.filter(
+    (item) => item.mediaType === "video"
+  );
+
+  console.log(
+    "DURACOES ORIGINAIS",
+    videos.slice(0, 5).map((item) => ({
+      arquivo: item.filename,
+      duracao: item.duration,
+    }))
+  );
   const page = results.slice(0, PAGE_SIZE);
   const items = await Promise.all(
     page.map(async (item) => ({
       ...item,
+      duration:
+        item.mediaType === "video"
+          ? (await new lib.Asset(item.id).getDuration()) ?? item.duration
+          : item.duration,
       uri:
         Platform.OS === "android"
           ? item.id
@@ -88,7 +104,16 @@ export async function shareUri(id: string) {
   const lib = await mediaLibrary();
   return new lib.Asset(id).getUri();
 }
-export function durationLabel(seconds: number | null) {
-  const total = Math.max(0, Math.floor(seconds ?? 0));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+export function durationLabel(milliseconds: number | null) {
+  const total = Math.max(0, Math.floor((milliseconds ?? 0) / 1000));
+
+  const horas = Math.floor(total / 3600);
+  const minutos = Math.floor((total % 3600) / 60);
+  const segundos = total % 60;
+
+  if (horas > 0) {
+    return `${horas}:${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`;
+  }
+
+  return `${minutos}:${String(segundos).padStart(2, "0")}`;
 }
