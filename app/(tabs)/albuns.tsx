@@ -16,6 +16,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLibrary } from "../../context/LibraryContext";
 import {
   getAlbums,
+  getAlbumIds,
   mediaLibrary,
   messageFor,
   type AlbumItem,
@@ -88,15 +89,32 @@ function AlbumCard({
     }
     void mediaLibrary()
       .then(async (lib) => {
-        const [first] = await new lib.Query()
-          .album(new lib.Album(item.id))
-          .within(lib.AssetField.MEDIA_TYPE, [
-            lib.MediaType.IMAGE,
-            lib.MediaType.VIDEO,
-          ])
-          .orderBy({ key: lib.AssetField.MODIFICATION_TIME, ascending: false })
-          .limit(1)
-          .exeForMetadata();
+const ids = getAlbumIds(item.id);
+
+const resultados = await Promise.all(
+  ids.map((id) =>
+    new lib.Query()
+      .album(new lib.Album(id))
+      .within(lib.AssetField.MEDIA_TYPE, [
+        lib.MediaType.IMAGE,
+        lib.MediaType.VIDEO,
+      ])
+      .orderBy({
+        key: lib.AssetField.MODIFICATION_TIME,
+        ascending: false,
+      })
+      .limit(1)
+      .exeForMetadata()
+  )
+);
+
+const [first] = resultados
+  .flat()
+  .sort(
+    (a, b) =>
+      (b.modificationTime ?? 0) -
+      (a.modificationTime ?? 0)
+  );
         const result = first
           ? {
             ...first,
