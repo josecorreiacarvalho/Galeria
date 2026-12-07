@@ -268,13 +268,17 @@ export function SelectionActions({
   );
 }
 const styles = StyleSheet.create({
-  bar: {
-    backgroundColor: colors.card,
-    flexDirection: "row",
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
+bar: {
+  backgroundColor: "rgba(125, 155, 180, 0.30)",
+  flexDirection: "row",
+  alignItems: "center",
+  marginHorizontal: 12,
+  marginBottom: 8,
+  height: 66,
+  borderRadius: 22,
+  borderWidth: 1,
+  borderColor: "rgba(255, 255, 255, 0.35)",
+},
   tool: {
     flex: 1,
     alignItems: "center",

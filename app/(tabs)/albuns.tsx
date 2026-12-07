@@ -89,46 +89,44 @@ function AlbumCard({
     }
     void mediaLibrary()
       .then(async (lib) => {
-const ids = getAlbumIds(item.id);
+        const ids = getAlbumIds(item.id);
 
-const resultados = await Promise.all(
-  ids.map((id) =>
-    new lib.Query()
-      .album(new lib.Album(id))
-      .within(lib.AssetField.MEDIA_TYPE, [
-        lib.MediaType.IMAGE,
-        lib.MediaType.VIDEO,
-      ])
-      .orderBy({
-        key: lib.AssetField.MODIFICATION_TIME,
-        ascending: false,
-      })
-      .limit(1)
-      .exeForMetadata()
-  )
-);
+        const resultados = await Promise.all(
+          ids.map((id) =>
+            new lib.Query()
+              .album(new lib.Album(id))
+              .within(lib.AssetField.MEDIA_TYPE, [
+                lib.MediaType.IMAGE,
+                lib.MediaType.VIDEO,
+              ])
+              .orderBy({
+                key: lib.AssetField.MODIFICATION_TIME,
+                ascending: false,
+              })
+              .limit(1)
+              .exeForMetadata(),
+          ),
+        );
 
-const [first] = resultados
-  .flat()
-  .sort(
-    (a, b) =>
-      (b.modificationTime ?? 0) -
-      (a.modificationTime ?? 0)
-  );
+        const [first] = resultados
+          .flat()
+          .sort(
+            (a, b) => (b.modificationTime ?? 0) - (a.modificationTime ?? 0),
+          );
         const result = first
           ? {
-            ...first,
-            uri:
-              Platform.OS === "android"
-                ? first.id
-                : await new lib.Asset(first.id).getUri(),
-          }
+              ...first,
+              uri:
+                Platform.OS === "android"
+                  ? first.id
+                  : await new lib.Asset(first.id).getUri(),
+            }
           : null;
         covers.set(key, result);
         if (covers.size > 100) covers.delete(covers.keys().next().value!);
         if (active) setCover(result);
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -142,7 +140,7 @@ const [first] = resultados
     >
       <View
         style={{
-          height: width - 20,
+          height: width - 52,
           borderRadius: 15,
           overflow: "hidden",
           backgroundColor: colors.raised,
@@ -220,7 +218,7 @@ export default function AlbumsScreen() {
         style={[common.screen, { backgroundColor: "transparent" }]}
         edges={["top", "left", "right"]}
       >
-        <View style={common.header}>
+        <View style={[common.header, { paddingBottom: 0 }]}>
           <Text style={common.eyebrow}>GALERIA</Text>
           <View style={styles.heading}>
             <Text style={common.title}>Álbuns</Text>
@@ -248,7 +246,7 @@ export default function AlbumsScreen() {
           <ActivityIndicator style={{ marginTop: 40 }} color={colors.accent} />
         ) : (
           <FlatList
-            style={{ flex: 1 }}
+            style={{ flex: 1, marginBottom: 74 }}
             key={columns}
             data={albums}
             keyExtractor={(item) => item.id}
@@ -312,8 +310,7 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: 16,
-    paddingBottom: 24,
-    marginBottom: 85,
+    paddingBottom: 0,
   },
   card: {
     padding: 10,
@@ -323,19 +320,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#CCD7E4",
   },
-  albumName: {
-    fontFamily: fonts.bold,
-    color: colors.text,
-    fontSize: 15,
-    marginTop: 12,
-    marginHorizontal: 4,
-  },
-  caption: {
-    fontFamily: fonts.regular,
-    color: colors.muted,
-    fontSize: 11,
-    marginTop: 4,
-    marginBottom: 6,
-    marginHorizontal: 4,
-  },
+albumName: {
+  fontFamily: fonts.bold,
+  color: colors.text,
+  fontSize: 15,
+  marginTop: 6,
+  marginHorizontal: 4,
+},
+caption: {
+  fontFamily: fonts.regular,
+  color: colors.muted,
+  fontSize: 11,
+  marginTop: 2,
+  marginBottom: 0,
+  marginHorizontal: 4,
+},
 });

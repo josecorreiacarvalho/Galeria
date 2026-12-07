@@ -58,14 +58,15 @@ export const MediaThumb = memo(function MediaThumb({
       {video && !frame ? (
         <Ionicons name="videocam-outline" size={34} color={colors.accent} />
       ) : (
-        <Image
-          source={video ? frame : { uri: item.uri }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          recyclingKey={item.id}
-          transition={100}
-        />
+       <Image
+  source={video ? frame : { uri: item.uri }}
+  style={{ width: "100%", height: "100%" }}
+  contentFit="cover"
+  contentPosition="center"
+  cachePolicy="memory-disk"
+  recyclingKey={item.id}
+  transition={0}
+/>
       )}
     </View>
   );

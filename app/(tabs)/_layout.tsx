@@ -7,12 +7,25 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: "transparent" },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
+
         tabBarStyle: {
-          backgroundColor: "rgba(57, 69, 86, 0.40)",
-          borderTopWidth: 0,
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          backgroundColor: "rgba(57, 69, 86, 0.70)",
+          borderRadius: 22,
+          borderWidth: 1,
+          borderTopWidth: 1,
+          borderColor: "rgba(255, 255, 255, 0.35)",
+          marginHorizontal: 12,
+          marginBottom: 8,
+          height: 66,
+          paddingTop: 8,
+          paddingBottom: 8,
           elevation: 0,
           shadowOpacity: 0,
         },

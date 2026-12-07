@@ -12,7 +12,7 @@ import {
   Alert,
   useWindowDimensions,
 } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter, useNavigation } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLibrary } from "../context/LibraryContext";
@@ -44,9 +44,10 @@ export function MediaGrid({
 }) {
   const { access, revision, changed, chooseMore } = useLibrary();
   const router = useRouter();
+  const navigation = useNavigation();
   const { width } = useWindowDimensions();
   const columns = width >= 650 ? 5 : 3;
-  const cell = (width - 32 - (columns - 1) * 6) / columns;
+  const cell = (width - 24 - (columns - 1) * 6) / columns;
   const [homeFilter, setFilter] = useState<Filter>("photos");
   const filter: Filter = albumId ? "all" : homeFilter;
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -57,6 +58,32 @@ export function MediaGrid({
   const [refreshId, setRefreshId] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectionMode, setSelectionMode] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (albumId) return;
+
+      navigation.setOptions({
+        tabBarStyle: {
+          backgroundColor: "rgba(125, 155, 180, 0.30)",
+          borderRadius: 22,
+          borderWidth: 1,
+          borderColor: "rgba(255, 255, 255, 0.35)",
+          marginHorizontal: 12,
+          marginBottom: 8,
+          height: 66,
+          paddingTop: 8,
+          paddingBottom: 8,
+          elevation: 0,
+          shadowOpacity: 0,
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          display: selectionMode ? "none" : "flex",
+        },
+      });
+    }, [navigation, selectionMode, albumId]),
+  );
   const [selection, setSelection] = useState<Map<string, MediaItem>>(new Map());
   const [actionBusy, setActionBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -217,7 +244,7 @@ export function MediaGrid({
         style={[common.screen, { backgroundColor: "transparent" }]}
         edges={["top", "left", "right"]}
       >
-        <View style={common.header}>
+        <View style={[common.header, !albumId && { paddingBottom: 9 }]}>
           {albumId && (
             <Pressable
               onPress={() => {
@@ -238,7 +265,7 @@ export function MediaGrid({
           <View
             style={[
               styles.heading,
-              albumId && { flexDirection: "column", alignItems: "stretch" },
+              albumId && { flexDirection: "row", alignItems: "center" },
             ]}
           >
             <Text
@@ -247,7 +274,7 @@ export function MediaGrid({
                 {
                   flexShrink: 1,
                   fontSize: selectionMode ? 22 : 28,
-                  ...(albumId ? { width: "100%" as const } : { flex: 1 }),
+                  flex: 1,
                 },
               ]}
               numberOfLines={albumId ? undefined : 1}
@@ -262,8 +289,8 @@ export function MediaGrid({
                   flexDirection: "row",
                   justifyContent: "flex-end",
                   gap: 8,
-                  width: albumId ? "100%" : undefined,
-                  marginTop: albumId ? 8 : 0,
+                  width: undefined,
+                  marginTop: 0,
                 }}
               >
                 <Pressable
@@ -387,13 +414,20 @@ export function MediaGrid({
               </View>
             ) : (
               <FlatList
-                style={{ flex: 1 }}
+                style={{
+                  flex: 1,
+                  marginTop: 6,
+                  marginBottom: albumId || selectionMode ? 0 : 74,
+                }}
                 key={columns}
                 data={items}
                 extraData={selection}
                 numColumns={columns}
                 keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.grid}
+                contentContainerStyle={[
+                  styles.grid,
+                  selectionMode && { paddingTop: 17 },
+                ]}
                 columnWrapperStyle={{ gap: 6 }}
                 initialNumToRender={12}
                 maxToRenderPerBatch={12}
@@ -447,7 +481,9 @@ export function MediaGrid({
                     accessibilityState={{ selected: selection.has(item.id) }}
                     style={{
                       width: cell,
-                      height: cell,
+                      height: albumId
+                        ? cell
+                        : cell * (selectionMode ? 1.03 : 0.89),
                       borderRadius: 12,
                       overflow: "hidden",
                       marginBottom: 6,
@@ -601,7 +637,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingBottom: 12,
+    paddingBottom: 6,
     gap: 8,
   },
   selectionHint: {
@@ -676,9 +712,7 @@ const styles = StyleSheet.create({
   filters: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: 16,
-    gap: 8,
-    paddingBottom: 18,
+    paddingHorizontal: 12,
   },
   chip: {
     maxWidth: "100%",
@@ -697,6 +731,7 @@ const styles = StyleSheet.create({
   homeFilters: {
     flexWrap: "nowrap",
     gap: 12,
+    marginBottom: 0,
   },
   homeChip: {
     flexBasis: 0,
@@ -709,7 +744,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     borderRadius: 16,
   },
-  homeChipText: { fontSize: 15 },
+  homeChipText: {
+    fontSize: 15,
+  },
   chipText: {
     fontFamily: fonts.medium,
     color: colors.muted,
@@ -719,9 +756,9 @@ const styles = StyleSheet.create({
     color: "#243A50",
   },
   grid: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-    marginBottom: 85,
+    paddingHorizontal: 12,
+    paddingTop: 14,
+    paddingBottom: 0,
   },
   badge: {
     position: "absolute",

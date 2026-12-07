@@ -123,7 +123,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   profile: {
     marginHorizontal: 18,
-    marginTop: 37,
+    marginTop: 20,
     padding: 14,
     flexDirection: "row",
     alignItems: "center",
