@@ -20,6 +20,7 @@ import {
   renderPhoto,
   type CropRect,
   type PhotoEdit,
+  type PhotoShape,
 } from "../lib/photoEditing";
 import { colors, fonts } from "../lib/theme";
 import { useLibrary } from "../context/LibraryContext";
@@ -197,6 +198,84 @@ class CropSurface extends Component<
     );
   }
 }
+function ShapeSurface({ image, kind, color, thickness, shapes, onAdd, disabled, moving, selected, onSelect, onChange }: {
+  image: Preview; kind: PhotoShape["type"]; color: string; thickness: number;
+  moving: boolean; selected: number; onSelect: (index: number) => void; onChange: (index: number, shape: PhotoShape) => void;
+  shapes: PhotoShape[]; onAdd: (shape: PhotoShape) => void; disabled: boolean;
+}) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [draft, setDraft] = useState<PhotoShape | null>(null);
+  const current = useRef<PhotoShape | null>(null);
+  const drag = useRef<{index:number; shape:PhotoShape; x:number; y:number} | null>(null);
+  const scale = Math.min(size.width / image.width, size.height / image.height);
+  const width = image.width * scale, height = image.height * scale;
+  const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));
+  function segment(x1: number, y1: number, x2: number, y2: number, c: string, t: number, key: string) {
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    return <View key={key} style={{ position: "absolute", left: (x1+x2)/2-length/2, top: (y1+y2)/2-t/2,
+      width: length, height: t, backgroundColor: c, borderRadius: t/2,
+      transform: [{ rotate: `${Math.atan2(y2-y1,x2-x1)}rad` }] }} />;
+  }
+  function draw(shape: PhotoShape, index: number) {
+    const { type, color: c } = shape;
+    const x1=shape.x1*scale, y1=shape.y1*scale, x2=shape.x2*scale, y2=shape.y2*scale;
+    const t=shape.strokeWidth*scale;
+    if (type === "circle" || type === "rectangle") return <View key={index} style={{ position: "absolute",
+      left: Math.min(x1,x2)-t/2, top: Math.min(y1,y2)-t/2, width: Math.abs(x2-x1)+t, height: Math.abs(y2-y1)+t,
+      borderWidth: t, borderColor: c, borderRadius: type === "circle" ? 9999 : 0 }} />;
+    const angle=Math.atan2(y2-y1,x2-x1), length=Math.hypot(x2-x1,y2-y1);
+    const head=Math.min(Math.max(t*4,length*.15),length*.45);
+    return <View key={index} style={StyleSheet.absoluteFill}>
+      {segment(x1,y1,x2,y2,c,t,"line")}
+      {type === "arrow" && [-1,1].map(d => segment(x2,y2,x2-head*Math.cos(angle+d*Math.PI/6),y2-head*Math.sin(angle+d*Math.PI/6),c,t,String(d)))}
+    </View>;
+  }
+  return <View style={styles.preview} onLayout={e => setSize(e.nativeEvent.layout)}>
+    {scale > 0 && <View style={{width,height,overflow:"hidden"}}
+      onStartShouldSetResponder={() => !disabled}
+      onResponderGrant={e => {
+        const x=clamp(e.nativeEvent.locationX/scale,image.width), y=clamp(e.nativeEvent.locationY/scale,image.height);
+        if (moving) {
+          const tolerance = 18 / scale;
+          let index = -1;
+          for (let i=shapes.length-1;i>=0;i--) {
+            const a=shapes[i];
+            if (x>=Math.min(a.x1,a.x2)-tolerance && x<=Math.max(a.x1,a.x2)+tolerance && y>=Math.min(a.y1,a.y2)-tolerance && y<=Math.max(a.y1,a.y2)+tolerance) { index=i; break; }
+          }
+          onSelect(index);
+          drag.current=index>=0?{index,shape:shapes[index],x,y}:null;
+          return;
+        }
+        current.current={type:kind,color,strokeWidth:Math.min(200,Math.max(1,thickness/scale)),x1:x,y1:y,x2:x,y2:y};
+        setDraft(current.current);
+      }}
+      onResponderMove={e => {
+        if (drag.current) {
+          const {index,shape:a,x,y}=drag.current;
+          const dx=Math.max(-Math.min(a.x1,a.x2),Math.min(image.width-Math.max(a.x1,a.x2),e.nativeEvent.locationX/scale-x));
+          const dy=Math.max(-Math.min(a.y1,a.y2),Math.min(image.height-Math.max(a.y1,a.y2),e.nativeEvent.locationY/scale-y));
+          onChange(index,{...a,x1:a.x1+dx,x2:a.x2+dx,y1:a.y1+dy,y2:a.y2+dy});
+          return;
+        }
+        if (!current.current) return;
+        current.current={...current.current,x2:clamp(e.nativeEvent.locationX/scale,image.width),y2:clamp(e.nativeEvent.locationY/scale,image.height)};
+        setDraft(current.current);
+      }}
+      onResponderRelease={() => {
+        drag.current=null;
+        const shape=current.current; current.current=null; setDraft(null);
+        if(shape && Math.hypot(shape.x2-shape.x1,shape.y2-shape.y1)*scale>4) onAdd(shape);
+      }}
+      onResponderTerminate={() => {drag.current=null;current.current=null;setDraft(null);}}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Image source={{uri:image.uri}} style={StyleSheet.absoluteFill} contentFit="contain" />
+        {[...shapes,...(draft?[draft]:[])].map(draw)}
+        {moving && shapes[selected] && (()=>{const a=shapes[selected];return <View style={{position:"absolute",left:Math.min(a.x1,a.x2)*scale-5,top:Math.min(a.y1,a.y2)*scale-5,width:Math.abs(a.x2-a.x1)*scale+10,height:Math.abs(a.y2-a.y1)*scale+10,borderWidth:1,borderStyle:"dashed",borderColor:colors.accent}} />;})()}
+      </View>
+    </View>}
+  </View>;
+}
+
 export function PhotoEditor({
   item,
   onClose,
@@ -214,6 +293,24 @@ export function PhotoEditor({
   const [error, setError] = useState<string | null>(null),
     [saved, setSaved] = useState(false),
     [discard, setDiscard] = useState(false);
+  const [drawing, setDrawing] = useState(false);
+  const [kind, setKind] = useState<PhotoShape["type"]>("circle");
+  const [ink, setInk] = useState("#FF0000");
+  const [thickness, setThickness] = useState(4);
+  const [shapes, setShapes] = useState<PhotoShape[]>([]);
+  const [moving,setMoving]=useState(false);
+  const [selected,setSelected]=useState(-1);
+  function resizeShape(factor:number) {
+    if (!preview) return;
+    setShapes(old=>old.map((a,i)=>{
+      if(i!==selected)return a;
+      const cx=(a.x1+a.x2)/2,cy=(a.y1+a.y2)/2;
+      const hw=Math.abs(a.x2-a.x1)/2,hh=Math.abs(a.y2-a.y1)/2;
+      const f=Math.min(factor,hw?Math.min(cx,preview.width-cx)/hw:Infinity,hh?Math.min(cy,preview.height-cy)/hh:Infinity);
+      if(f<=0 || Math.hypot(hw,hh)*f<2)return a;
+      return {...a,x1:cx+(a.x1-cx)*f,x2:cx+(a.x2-cx)*f,y1:cy+(a.y1-cy)*f,y2:cy+(a.y2-cy)*f};
+    }));
+  }
   const lock = useRef(false),
     files = useRef(new Set<string>());
   useEffect(() => {
@@ -253,7 +350,7 @@ export function PhotoEditor({
   }, [item.id]);
   function close() {
     if (!busy) {
-      if (history.length && !saved) setDiscard(true);
+      if ((history.length || shapes.length) && !saved) setDiscard(true);
       else onClose();
     }
   }
@@ -268,6 +365,8 @@ export function PhotoEditor({
       setPreview(result);
       setCropping(false);
       setCrop(null);
+      setDrawing(false);
+      setShapes([]);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -325,10 +424,12 @@ export function PhotoEditor({
             ? "Cópia salva na Galeria. A original foi preservada."
             : cropping
               ? "Arraste os cantos para ajustar o corte."
-              : "Cortar, girar e espelhar. A original será preservada."}
+              : drawing ? (moving ? "Toque na forma e arraste para mover." : "Escolha uma forma e arraste sobre a foto.") : "Edite sua foto. A imagem original será preservada."}
         </Text>
         {preview ? (
-          cropping ? (
+          drawing ? (
+            <ShapeSurface image={preview} kind={kind} color={ink} thickness={thickness} shapes={shapes} disabled={busy} moving={moving} selected={selected} onSelect={setSelected} onChange={(index,shape)=>setShapes(old=>old.map((a,i)=>i===index?shape:a))} onAdd={shape => {setSelected(shapes.length);setShapes(old => [...old, shape]);}} />
+          ) : cropping ? (
             <CropSurface key={preview.uri} image={preview} onCrop={setCrop} disabled={busy} />
           ) : (
             <Image
@@ -349,6 +450,32 @@ export function PhotoEditor({
             icon="checkmark-outline"
             onPress={onClose}
           />
+        ) : drawing ? (
+          <View style={styles.actions}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
+              {([ ["circle","Círculo"], ["rectangle","Retângulo"], ["arrow","Seta"], ["line","Linha"] ] as const).map(([value,label]) => (
+                <Pressable key={value} disabled={busy} onPress={() => {setMoving(false);setKind(value);}} style={{padding:10,borderRadius:12,borderWidth:1,borderColor:!moving&&kind===value?colors.accent:colors.border,backgroundColor:colors.card}}>
+                  <Text style={{color:colors.text,fontFamily:fonts.medium}}>{label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-around"}}>
+              {["#FF0000","#FFFF00","#00CC44","#0088FF","#FFFFFF","#000000"].map(c => <Pressable key={c} disabled={busy} accessibilityLabel={`Cor ${c}`} onPress={() => setInk(c)} style={{width:32,height:32,borderRadius:16,backgroundColor:c,borderWidth:ink===c?3:1,borderColor:ink===c?colors.accent:colors.border}} />)}
+            </View>
+            <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:12}}>
+              <Action title="−" disabled={busy||thickness<=2} onPress={() => setThickness(t=>Math.max(2,t-2))} />
+              <Text style={{color:colors.text,fontFamily:fonts.regular}}>Traço: {thickness}</Text>
+              <Action title="+" disabled={busy||thickness>=20} onPress={() => setThickness(t=>Math.min(20,t+2))} />
+            </View>
+            <View style={{flexDirection:"row",justifyContent:"center",gap:8}}>
+              <Action title={moving?"Movendo":"Mover"} icon="move-outline" disabled={busy||!shapes.length} onPress={()=>{setMoving(v=>!v);if(!shapes[selected])setSelected(shapes.length-1);}} />
+              <Action title="−" disabled={busy||!shapes[selected]} onPress={()=>{setMoving(true);resizeShape(0.9);}} />
+              <Action title="+" disabled={busy||!shapes[selected]} onPress={()=>{setMoving(true);resizeShape(1.1);}} />
+            </View>
+            <Action title="Desfazer forma" disabled={busy||!shapes.length} onPress={() => {setShapes(old=>old.slice(0,-1));setSelected(-1);}} />
+            <Action title="Aplicar formas" disabled={busy||!shapes.length} onPress={() => void apply({type:"shapes",shapes})} />
+            <Action title="Cancelar" disabled={busy} onPress={() => {setDrawing(false);setShapes([]);}} />
+          </View>
         ) : cropping ? (
           <View style={styles.actions}>
             <Action
@@ -391,6 +518,7 @@ export function PhotoEditor({
                 disabled={busy || !preview}
                 onPress={() => void apply({ type: "rotate" })}
               />
+              <Action title="Formas" icon="shapes-outline" disabled={busy || !preview} onPress={() => {setShapes([]);setSelected(-1);setMoving(false);setDrawing(true);}} />
               <Action
                 title="Espelhar"
                 icon="swap-horizontal-outline"

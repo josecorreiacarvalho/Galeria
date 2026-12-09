@@ -140,7 +140,7 @@ function AlbumCard({
     >
       <View
         style={{
-          height: width - 52,
+          height: width +55,
           borderRadius: 15,
           overflow: "hidden",
           backgroundColor: colors.raised,
@@ -236,9 +236,7 @@ export default function AlbumsScreen() {
               </Pressable>
             )}
           </View>
-          <Text style={common.subtitle}>
-            Cada pasta, uma coleção de momentos.
-          </Text>
+         
         </View>
         {!access?.granted ? (
           <PermissionGate />
@@ -246,7 +244,7 @@ export default function AlbumsScreen() {
           <ActivityIndicator style={{ marginTop: 40 }} color={colors.accent} />
         ) : (
           <FlatList
-            style={{ flex: 1, marginBottom: 74 }}
+            style={{ flex: 1, marginTop: 15, marginBottom: 74 }}
             key={columns}
             data={albums}
             keyExtractor={(item) => item.id}
@@ -311,6 +309,7 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: 16,
     paddingBottom: 0,
+    paddingTop: 20,
   },
   card: {
     padding: 10,

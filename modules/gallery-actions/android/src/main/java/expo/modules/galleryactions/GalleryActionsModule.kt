@@ -53,6 +53,143 @@ class GalleryActionsModule : Module() {
   private lateinit var trashLauncher: AppContextActivityResultLauncher<TrashInput, Boolean>
   override fun definition() = ModuleDefinition {
     Name("GalleryActions")
+    AsyncFunction("drawShapes") {
+    address: String, shapes: List<Map<String, Any>> ->
+
+    val context = appContext.reactContext
+        ?: error("Galeria indisponível.")
+
+    val uri = Uri.parse(address)
+
+    val original = context.contentResolver
+        .openInputStream(uri)?.use {
+            android.graphics.BitmapFactory.decodeStream(it)
+        } ?: error("Não foi possível abrir a imagem.")
+
+    val bitmap = try {
+        original.copy(
+            android.graphics.Bitmap.Config.ARGB_8888,
+            true
+        ) ?: error("Não foi possível editar a imagem.")
+    } finally {
+        original.recycle()
+    }
+
+    try {
+        val canvas = android.graphics.Canvas(bitmap)
+
+        val paint = android.graphics.Paint(
+            android.graphics.Paint.ANTI_ALIAS_FLAG
+        ).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+
+        for (shape in shapes) {
+            val x1 = (shape["x1"] as Number).toFloat()
+            val y1 = (shape["y1"] as Number).toFloat()
+            val x2 = (shape["x2"] as Number).toFloat()
+            val y2 = (shape["y2"] as Number).toFloat()
+
+            paint.color = android.graphics.Color.parseColor(
+                shape["color"] as String
+            )
+
+            paint.strokeWidth =
+                (shape["strokeWidth"] as Number)
+                    .toFloat().coerceIn(1f, 200f)
+
+            val left = minOf(x1, x2)
+            val top = minOf(y1, y2)
+            val right = maxOf(x1, x2)
+            val bottom = maxOf(y1, y2)
+
+            when (shape["type"]) {
+                "circle" -> {
+                    canvas.drawOval(
+                        left, top, right, bottom, paint
+                    )
+                }
+
+                "rectangle" -> {
+                    canvas.drawRect(
+                        left, top, right, bottom, paint
+                    )
+                }
+
+                "line" -> {
+                    canvas.drawLine(
+                        x1, y1, x2, y2, paint
+                    )
+                }
+
+                "arrow" -> {
+                    canvas.drawLine(
+                        x1, y1, x2, y2, paint
+                    )
+
+                    val angle = kotlin.math.atan2(
+                        (y2 - y1).toDouble(),
+                        (x2 - x1).toDouble()
+                    )
+
+                    val length = kotlin.math.hypot(
+                        (x2 - x1).toDouble(),
+                        (y2 - y1).toDouble()
+                    )
+
+                    val head = maxOf(
+                        paint.strokeWidth * 4.0,
+                        length * 0.15
+                    ).coerceAtMost(length * 0.45)
+
+                    val spread = Math.PI / 6
+
+                    for (direction in listOf(-1, 1)) {
+                        val a = angle + direction * spread
+
+                        canvas.drawLine(
+                            x2,
+                            y2,
+                            (x2 - head * kotlin.math.cos(a)).toFloat(),
+                            (y2 - head * kotlin.math.sin(a)).toFloat(),
+                            paint
+                        )
+                    }
+                }
+
+                else -> error("Forma inválida.")
+            }
+        }
+
+        val output = java.io.File(
+            context.cacheDir,
+            "galeria-formas-${java.util.UUID.randomUUID()}.png"
+        )
+
+        try {
+            output.outputStream().use {
+                check(bitmap.compress(
+                    android.graphics.Bitmap.CompressFormat.PNG,
+                    100,
+                    it
+                )) { "Não foi possível salvar a imagem." }
+            }
+
+            mapOf(
+                "uri" to Uri.fromFile(output).toString(),
+                "width" to bitmap.width,
+                "height" to bitmap.height
+            )
+        } catch (e: Exception) {
+            output.delete()
+            throw e
+        }
+    } finally {
+        bitmap.recycle()
+    }
+}
     Function("modoSelecao") {
     appContext.currentActivity?.javaClass?.simpleName ==
         "MediaPickerActivity"
