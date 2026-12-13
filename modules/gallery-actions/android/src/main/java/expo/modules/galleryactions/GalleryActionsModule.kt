@@ -53,6 +53,33 @@ class GalleryActionsModule : Module() {
   private lateinit var trashLauncher: AppContextActivityResultLauncher<TrashInput, Boolean>
   override fun definition() = ModuleDefinition {
     Name("GalleryActions")
+    AsyncFunction("podeGerenciarMidia") {
+    val context = appContext.reactContext
+        ?: error("Galeria indisponível.")
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        MediaStore.canManageMedia(context)
+    } else {
+        false
+    }
+}
+
+AsyncFunction("solicitarGerenciarMidia") {
+    val activity = appContext.currentActivity
+        ?: error("Galeria indisponível.")
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (!MediaStore.canManageMedia(activity)) {
+            val intent = Intent(
+                android.provider.Settings.ACTION_REQUEST_MANAGE_MEDIA
+            ).apply {
+                data = Uri.parse("package:${activity.packageName}")
+            }
+
+            activity.startActivity(intent)
+        }
+    }
+}.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
     AsyncFunction("abrirVideo") { address: String ->
 
     val activity = appContext.currentActivity

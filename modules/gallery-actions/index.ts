@@ -15,6 +15,8 @@ type GalleryActionsModule = {
   modoSelecao(): boolean;
   selecionarMidia(uri: string): Promise<void>;
   abrirVideo(uri: string): Promise<void>;
+  podeGerenciarMidia(): Promise<boolean>;
+  solicitarGerenciarMidia(): Promise<void>;
 
   drawShapes?: (
     uri: string,
