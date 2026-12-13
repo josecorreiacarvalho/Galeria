@@ -53,6 +53,34 @@ class GalleryActionsModule : Module() {
   private lateinit var trashLauncher: AppContextActivityResultLauncher<TrashInput, Boolean>
   override fun definition() = ModuleDefinition {
     Name("GalleryActions")
+    AsyncFunction("abrirVideo") { address: String ->
+
+    val activity = appContext.currentActivity
+        ?: error("Galeria indisponível.")
+
+    val uri = Uri.parse(address)
+
+    require(uri.scheme == "content" && uri.authority == "media") {
+        "Arquivo de vídeo inválido."
+    }
+
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "video/*")
+
+        setPackage("com.jcorreiacarvalho.videoplayer")
+
+        clipData = ClipData.newRawUri("Vídeo", uri)
+
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    try {
+        activity.startActivity(intent)
+    } catch (e: android.content.ActivityNotFoundException) {
+        error("VideoPlayer não está instalado ou disponível.")
+    }
+
+}.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
     AsyncFunction("drawShapes") {
     address: String, shapes: List<Map<String, Any>> ->
 

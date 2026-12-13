@@ -225,6 +225,13 @@ export function MediaGrid({
     }
 
     if (!selectionMode) {
+      if (item.mediaType === "video" && GalleryActions?.abrirVideo) {
+        void GalleryActions.abrirVideo(item.id).catch(() => {
+          setSelectedId(item.id);
+        });
+        return;
+      }
+
       setSelectedId(item.id);
       return;
     }
