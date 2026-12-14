@@ -7,6 +7,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      GALERIA_DEV: "1"
+
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v5

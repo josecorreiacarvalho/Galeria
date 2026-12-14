@@ -94,7 +94,13 @@ AsyncFunction("solicitarGerenciarMidia") {
     val intent = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(uri, "video/*")
 
-        setPackage("com.jcorreiacarvalho.videoplayer")
+        setPackage(
+    if (activity.packageName.endsWith(".dev")) {
+        "com.jcorreiacarvalho.videoplayer.dev"
+    } else {
+        "com.jcorreiacarvalho.videoplayer"
+    }
+)
 
         clipData = ClipData.newRawUri("Vídeo", uri)
 
