@@ -100,16 +100,12 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
-        <ScrollView
+        <View
           style={{
             flex: 1,
+            marginTop: -15,
             marginBottom: insets.bottom + 80,
           }}
-          contentContainerStyle={{
-            paddingTop: 0,
-            paddingBottom: 12,
-          }}
-          showsVerticalScrollIndicator={false}
         >
           <Text style={styles.section}>BIBLIOTECA</Text>
 
@@ -311,7 +307,7 @@ export default function SettingsScreen() {
               contentFit="cover"
             />
           </View>
-        </ScrollView>
+        </View>
       </SafeAreaView>
     </ImageBackground>
   );
