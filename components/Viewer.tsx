@@ -54,120 +54,123 @@ class Photo extends Component<{ uri: string }, { failed: boolean }> {
   state = { failed: false };
 
   private scale = new Animated.Value(1);
-
   private x = new Animated.Value(0);
-
   private y = new Animated.Value(0);
 
   private zoom = 1;
-
   private distance = 0;
-
   private pinchScale = 1;
-
-  private base = { x: 0, y: 0 };
 
   private position = { x: 0, y: 0 };
 
-  private applyScale = (next: number) => {
-    this.zoom = Math.min(5, Math.max(1, next));
+  private lastTouch: { x: number; y: number } | null = null;
 
-    this.scale.setValue(this.zoom);
+  private handleTouches = (
+    event: import("react-native").GestureResponderEvent
+  ) => {
+    const touches = event.nativeEvent.touches;
 
-    if (this.zoom === 1) {
-      this.x.setValue(0);
-      this.y.setValue(0);
+    if (touches.length >= 2) {
+      this.lastTouch = null;
 
-      this.position = { x: 0, y: 0 };
-      this.base = { x: 0, y: 0 };
-    }
-  };
+      const distance = Math.hypot(
+        touches[0].pageX - touches[1].pageX,
+        touches[0].pageY - touches[1].pageY
+      );
 
-  private responder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
+      if (this.distance === 0) {
+        this.distance = distance;
+        this.pinchScale = this.zoom;
+      }
 
-    onMoveShouldSetPanResponder: () => true,
-
-    onPanResponderGrant: () => {
-      this.distance = 0;
-      this.base = { ...this.position };
-    },
-
-    onPanResponderMove: (event, gesture) => {
-      const touches = event.nativeEvent.touches;
-
-      if (touches.length >= 2) {
-        const d = Math.hypot(
-          touches[0].pageX - touches[1].pageX,
-          touches[0].pageY - touches[1].pageY,
+      if (this.distance > 0) {
+        this.zoom = Math.min(
+          5,
+          Math.max(1, this.pinchScale * distance / this.distance)
         );
 
-        if (!this.distance) {
-          this.distance = d;
-          this.pinchScale = this.zoom;
-        }
+        this.scale.setValue(this.zoom);
 
-        if (this.distance > 0)
-          this.applyScale((this.pinchScale * d) / this.distance);
-      } else if (this.zoom > 1) {
-        this.position = {
-          x: this.base.x + gesture.dx,
-          y: this.base.y + gesture.dy,
-        };
+        if (this.zoom === 1) {
+          this.position = { x: 0, y: 0 };
+          this.x.setValue(0);
+          this.y.setValue(0);
+        }
+      }
+
+      return;
+    }
+
+    this.distance = 0;
+
+    if (touches.length === 1 && this.zoom > 1) {
+      const touch = {
+        x: touches[0].pageX,
+        y: touches[0].pageY,
+      };
+
+      if (this.lastTouch) {
+        this.position.x += touch.x - this.lastTouch.x;
+        this.position.y += touch.y - this.lastTouch.y;
 
         this.x.setValue(this.position.x);
         this.y.setValue(this.position.y);
       }
-    },
 
-    onPanResponderRelease: () => {
-      this.distance = 0;
-    },
+      this.lastTouch = touch;
+    } else {
+      this.lastTouch = null;
+    }
+  };
 
-    onPanResponderTerminate: () => {
-      this.distance = 0;
-    },
-  });
+  private resetGesture = () => {
+    this.distance = 0;
+    this.lastTouch = null;
+  };
 
   render() {
     return (
-      <View style={{ flex: 1, overflow: "hidden" }}>
-        <View style={{ flex: 1 }} {...this.responder.panHandlers}>
-          <Animated.View
-            style={{
-              flex: 1,
-              transform: [
-                { translateX: this.x },
-                { translateY: this.y },
-                { scale: this.scale },
-              ],
-            }}
-          >
-            <Image
-              source={{ uri: this.props.uri }}
-              style={{ flex: 1 }}
-              contentFit="contain"
-              onError={() => this.setState({ failed: true })}
-            />
-          </Animated.View>
+      <View
+        style={{ flex: 1, overflow: "hidden" }}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={this.handleTouches}
+        onResponderMove={this.handleTouches}
+        onResponderRelease={this.resetGesture}
+        onResponderTerminate={this.resetGesture}
+        onTouchStart={this.handleTouches}
+        onTouchEnd={this.resetGesture}
+        onTouchCancel={this.resetGesture}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            flex: 1,
+            transform: [
+              { translateX: this.x },
+              { translateY: this.y },
+              { scale: this.scale },
+            ],
+          }}
+        >
+          <Image
+            source={{ uri: this.props.uri }}
+            style={{ flex: 1 }}
+            contentFit="contain"
+            onError={() => this.setState({ failed: true })}
+          />
+        </Animated.View>
 
-          {this.state.failed && (
-            <Text style={styles.note}>
-              Não foi possível carregar esta imagem.
-            </Text>
-          )}
-        </View>
-
-        <View style={styles.zoom}>
-          <Action title="−" onPress={() => this.applyScale(this.zoom - 0.5)} />
-          <Action title="Ajustar" onPress={() => this.applyScale(1)} />
-          <Action title="+" onPress={() => this.applyScale(this.zoom + 0.5)} />
-        </View>
+        {this.state.failed && (
+          <Text style={styles.note}>
+            Não foi possível carregar esta imagem.
+          </Text>
+        )}
       </View>
     );
   }
 }
-
 function Video({ uri }: { uri: string }) {
   const [error, setError] = useState<string | null>(null);
 
@@ -427,16 +430,6 @@ export function Viewer({
             </Text>
           </Pressable>
 
-          {!video && (
-            <Pressable
-              style={styles.icon}
-              onPress={() => setEditing(true)}
-              disabled={busy}
-              accessibilityLabel="Editar foto"
-            >
-              <Ionicons name="create-outline" color={colors.accent} size={25} />
-            </Pressable>
-          )}
 
           <Pressable
             onPress={onClose}
@@ -457,6 +450,19 @@ export function Viewer({
         <View style={styles.controls}>
           <Pressable
             style={styles.icon}
+            onPress={() => onStep(-1)}
+            disabled={!previous || busy}
+            accessibilityLabel="Anterior"
+          >
+            <Ionicons
+              name="chevron-back"
+              color={previous ? colors.text : colors.border}
+              size={29}
+            />
+          </Pressable>
+
+          <Pressable
+            style={styles.icon}
             disabled={busy}
             onPress={() => void toggleFavorite()}
             accessibilityLabel={
@@ -470,18 +476,16 @@ export function Viewer({
             />
           </Pressable>
 
-          <Pressable
-            style={styles.icon}
-            onPress={() => onStep(-1)}
-            disabled={!previous || busy}
-            accessibilityLabel="Anterior"
-          >
-            <Ionicons
-              name="chevron-back"
-              color={previous ? colors.text : colors.border}
-              size={29}
-            />
-          </Pressable>
+          {!video && (
+            <Pressable
+              style={styles.icon}
+              onPress={() => setEditing(true)}
+              disabled={busy}
+              accessibilityLabel="Editar foto"
+            >
+              <Ionicons name="create-outline" color={colors.accent} size={25} />
+            </Pressable>
+          )}
 
           <Pressable
             style={styles.icon}
@@ -636,8 +640,8 @@ const styles = StyleSheet.create({
 },
 
   icon: {
-    padding: 13,
-    minWidth: 48,
+    padding: 10,
+    minWidth: 44,
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
@@ -645,16 +649,19 @@ const styles = StyleSheet.create({
 
   controls: {
     flexDirection: "row",
-    justifyContent: "space-around",
-    paddingTop: 10,
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "transparent",
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.15)",
+    marginHorizontal: 12,
+    marginBottom: 8,
+    transform: [{ translateY: 10 }],
+    height: 66,
+    paddingHorizontal: 4,
   },
 
-  zoom: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 10,
-    paddingTop: 12,
-  },
 
   note: {
     fontFamily: fonts.regular,
