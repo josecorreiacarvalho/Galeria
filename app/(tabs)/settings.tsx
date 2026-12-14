@@ -113,16 +113,24 @@ export default function SettingsScreen() {
         >
           <Text style={styles.section}>BIBLIOTECA</Text>
 
+          {/* FOTOS E VÍDEOS */}
+
           <View style={[styles.card, { padding: 12, gap: 4 }]}>
             <View style={styles.row}>
-              <Ionicons name="images-outline" size={25} color={colors.accent} />
+              <Ionicons
+                name="images-outline"
+                size={25}
+                color={colors.accent}
+              />
 
               <Text style={styles.label}>Fotos e vídeos</Text>
             </View>
 
             <Text style={styles.description}>{status}</Text>
 
-            {error && <Text style={styles.description}>{error}</Text>}
+            {error && (
+              <Text style={styles.description}>{error}</Text>
+            )}
 
             {!access?.granted ? (
               <Action
@@ -144,9 +152,15 @@ export default function SettingsScreen() {
                 void Linking.openSettings().catch(() => {});
               }}
             >
-              <Text style={styles.link}>Permissões no Android</Text>
+              <Text style={styles.link}>
+                Permissões no Android
+              </Text>
 
-              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={colors.muted}
+              />
             </Pressable>
 
             <Pressable
@@ -154,11 +168,19 @@ export default function SettingsScreen() {
               onPress={() => void check()}
               disabled={checking}
             >
-              <Text style={styles.link}>Conferir acesso novamente</Text>
+              <Text style={styles.link}>
+                Conferir acesso novamente
+              </Text>
 
-              <Ionicons name="refresh-outline" size={20} color={colors.muted} />
+              <Ionicons
+                name="refresh-outline"
+                size={20}
+                color={colors.muted}
+              />
             </Pressable>
           </View>
+
+          {/* GERENCIAMENTO DE MÍDIA */}
 
           <View
             style={[
@@ -177,7 +199,9 @@ export default function SettingsScreen() {
                 color={colors.accent}
               />
 
-              <Text style={styles.label}>Gerenciamento de mídia</Text>
+              <Text style={styles.label}>
+                Gerenciamento de mídia
+              </Text>
             </View>
 
             <Text
@@ -191,35 +215,61 @@ export default function SettingsScreen() {
                 : "Gerenciamento não autorizado"}
             </Text>
 
-            <Text style={styles.description}>
-              Permite gerenciar fotos e vídeos, evitando confirmações duplicadas
-              do Android quando a autorização estiver disponível.
-            </Text>
-
             {!gerenciarMidia && (
-              <Action
-                title="Autorizar gerenciamento"
-                onPress={() => void autorizarGerenciamento()}
-              />
+              <>
+                <Text style={styles.description}>
+                  Permite gerenciar fotos e vídeos, evitando
+                  confirmações duplicadas do Android quando
+                  a autorização estiver disponível.
+                </Text>
+
+                <Action
+                  title="Autorizar gerenciamento"
+                  onPress={() => void autorizarGerenciamento()}
+                />
+              </>
             )}
 
-            {!!erroMidia && <Text style={styles.description}>{erroMidia}</Text>}
+            {!!erroMidia && (
+              <Text style={styles.description}>
+                {erroMidia}
+              </Text>
+            )}
 
             <Pressable
               style={styles.option}
               onPress={() => void verificarGerenciamento()}
             >
-              <Text style={styles.link}>Conferir autorização</Text>
+              <Text style={styles.link}>
+                Conferir autorização
+              </Text>
 
-              <Ionicons name="refresh-outline" size={20} color={colors.muted} />
+              <Ionicons
+                name="refresh-outline"
+                size={20}
+                color={colors.muted}
+              />
             </Pressable>
           </View>
 
-          
+          {/* GALERIA */}
 
-          <View style={[styles.card, { marginTop: 15 }]}>
+          <View
+            style={[
+              styles.card,
+              {
+                marginTop: 10,
+                padding: 12,
+                gap: 4,
+              },
+            ]}
+          >
             <View style={styles.row}>
-              <Ionicons name="images" size={27} color={colors.accent} />
+              <Ionicons
+                name="images"
+                size={27}
+                color={colors.accent}
+              />
 
               <View>
                 <Text style={styles.label}>Galeria</Text>
@@ -231,16 +281,22 @@ export default function SettingsScreen() {
             </View>
 
             <Text style={styles.description}>
-              Fotos, vídeos e álbuns do seu celular. Sem anúncios e com seus
-              arquivos no aparelho.
+              Fotos, vídeos e álbuns do seu celular. Sem anúncios
+              e com seus arquivos no aparelho.
             </Text>
           </View>
 
+          {/* DESENVOLVIDO POR */}
+
           <View style={styles.profile}>
             <View style={styles.profileText}>
-              <Text style={styles.role}>Desenvolvido por</Text>
+              <Text style={styles.role}>
+                Desenvolvido por
+              </Text>
 
-              <Text style={styles.name}>José C Carvalho</Text>
+              <Text style={styles.name}>
+                José C Carvalho
+              </Text>
 
               <Image
                 source={require("../../assets/images/rubrica-dark.png")}
@@ -264,8 +320,8 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   profile: {
     marginHorizontal: 18,
-    marginTop: 20,
-    padding: 14,
+    marginTop: 10,
+    padding: 10,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
@@ -352,7 +408,7 @@ const styles = StyleSheet.create({
   },
 
   option: {
-    minHeight: 40,
+    minHeight: 32,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
